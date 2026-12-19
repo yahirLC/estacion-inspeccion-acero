@@ -8,7 +8,7 @@
  * El simulador conoce la posición exacta de cada pieza, así que la línea de
  * inspección puede asignar cada defecto a la pieza correcta.
  */
-import { CONFIG } from '../config';
+import { CONFIG, FUENTE } from '../config';
 import type { Caja, Deteccion, Instantanea, SegmentoPieza } from '../tipos';
 import type { ConsultaEstado, Fuente } from './fuente';
 import { crearAzar, type Azar } from './azar';
@@ -65,7 +65,7 @@ export class Simulador implements Fuente {
   async iniciar() {
     this.texturaBanda = crearTexturaBanda(S.ladoPieza + 60);
     await this.cargarManifiesto();
-    this.nombre = this.usaImagenesReales ? 'Simulador · imágenes de test NEU-DET' : 'Simulador · piezas sintéticas';
+    this.nombre = this.usaImagenesReales ? 'Simulador con imágenes de test de NEU-DET' : 'Simulador con piezas sintéticas';
     // Precarga: la banda arranca con piezas que aún no llegan a la línea.
     this.piezas = [];
     let x = this.lineaX - S.ladoPieza - 40;
@@ -172,7 +172,7 @@ export class Simulador implements Fuente {
   dibujar(ctx: CanvasRenderingContext2D) {
     const { ancho, alto } = this;
     const L = S.ladoPieza;
-    ctx.fillStyle = '#0a0d11';
+    ctx.fillStyle = '#111418';
     ctx.fillRect(0, 0, ancho, alto);
 
     // Banda metálica (la textura se desplaza con el recorrido).
@@ -184,11 +184,11 @@ export class Simulador implements Fuente {
     }
     // Rieles laterales con tornillos.
     for (const yr of [yBanda - 14, yBanda + altoBanda]) {
-      ctx.fillStyle = '#1c232c';
+      ctx.fillStyle = '#252a31';
       ctx.fillRect(0, yr, ancho, 14);
-      ctx.fillStyle = '#2b3440';
+      ctx.fillStyle = '#383e47';
       ctx.fillRect(0, yr, ancho, 2);
-      ctx.fillStyle = '#3a4552';
+      ctx.fillStyle = '#5f6b7c';
       const paso = 80;
       for (let x = (this.recorrido % paso) - paso; x < ancho; x += paso) {
         ctx.beginPath();
@@ -199,32 +199,32 @@ export class Simulador implements Fuente {
 
     // Piezas.
     ctx.imageSmoothingEnabled = true;
-    ctx.font = '600 13px "IBM Plex Mono", monospace';
+    ctx.font = `600 13px ${FUENTE.mono}`;
     ctx.textBaseline = 'alphabetic';
     for (const p of this.piezas) {
       const x = Math.round(p.x);
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.fillRect(x + 6, this.yPieza + 8, L, L);
       ctx.drawImage(p.imagen, x, this.yPieza, L, L);
-      ctx.strokeStyle = '#0c0f13';
+      ctx.strokeStyle = '#111418';
       ctx.lineWidth = 2;
       ctx.strokeRect(x, this.yPieza, L, L);
 
       // Placa de identificación de la pieza.
-      ctx.fillStyle = 'rgba(10,13,17,0.85)';
+      ctx.fillStyle = 'rgba(28,33,39,0.88)';
       ctx.fillRect(x, this.yPieza - 26, L, 22);
-      ctx.fillStyle = '#c9d4df';
-      ctx.fillText(`${p.numero}   LOTE ${p.lote}`, x + 8, this.yPieza - 10);
+      ctx.fillStyle = '#d3d8de';
+      ctx.fillText(`${p.numero}   ${p.lote}`, x + 8, this.yPieza - 10);
 
       // Sello de resultado una vez que la pieza cruzó la línea.
       const estado = this.consultarEstado?.(p.id);
       if (p.x > this.lineaX && estado && estado !== 'pendiente') {
         const rechazo = estado === 'rechazada';
-        const texto = rechazo ? 'RECHAZO' : 'OK';
+        const texto = rechazo ? 'Rechazo' : 'OK';
         ctx.save();
-        ctx.font = '700 22px "IBM Plex Mono", monospace';
+        ctx.font = `700 20px ${FUENTE.ui}`;
         const w = ctx.measureText(texto).width + 24;
-        ctx.fillStyle = rechazo ? 'rgba(220,38,38,0.88)' : 'rgba(22,163,74,0.88)';
+        ctx.fillStyle = rechazo ? 'rgba(205,66,70,0.92)' : 'rgba(35,133,81,0.92)';
         ctx.fillRect(x + L - w - 10, this.yPieza + L - 44, w, 34);
         ctx.fillStyle = '#fff';
         ctx.fillText(texto, x + L - w + 2, this.yPieza + L - 19);

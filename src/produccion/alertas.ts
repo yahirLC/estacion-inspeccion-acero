@@ -52,7 +52,7 @@ export class MonitorAlertas {
     if (condicion && !this.activas.has(codigo)) {
       this.activas.add(codigo);
       bus.emitir('alerta', { codigo, mensaje, activa: true });
-      log('alarma', `ALERTA · ${mensaje}`);
+      log('alarma', `Alerta: ${mensaje}`);
     } else if (!condicion && this.activas.has(codigo)) {
       this.activas.delete(codigo);
       bus.emitir('alerta', { codigo, mensaje: mensajeFin, activa: false });

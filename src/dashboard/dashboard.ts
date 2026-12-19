@@ -18,28 +18,28 @@ import {
   Tooltip,
   Filler,
 } from 'chart.js';
-import { CLASES, INFO_CLASE } from '../config';
+import { CLASES, FUENTE, INFO_CLASE } from '../config';
 import type { BaseDatos } from '../db/baseDatos';
 import { $ } from '../ui/dom';
 
 Chart.register(BarController, BarElement, LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Filler);
 
 // Estilo base: ejes y rejilla discretos, texto con los tonos del panel.
-Chart.defaults.color = '#8996a5';
-Chart.defaults.borderColor = '#1e252e';
-Chart.defaults.font.family = "'IBM Plex Sans', system-ui, sans-serif";
+Chart.defaults.color = '#abb3bf';
+Chart.defaults.borderColor = '#404854';
+Chart.defaults.font.family = FUENTE.ui;
 Chart.defaults.font.size = 12;
 Chart.defaults.animation = false;
 Chart.defaults.maintainAspectRatio = false;
-Chart.defaults.plugins.tooltip.backgroundColor = '#0b0e12';
-Chart.defaults.plugins.tooltip.borderColor = '#2e3844';
+Chart.defaults.plugins.tooltip.backgroundColor = '#1c2127';
+Chart.defaults.plugins.tooltip.borderColor = '#5f6b7c';
 Chart.defaults.plugins.tooltip.borderWidth = 1;
-Chart.defaults.plugins.tooltip.titleColor = '#dbe2ea';
-Chart.defaults.plugins.tooltip.bodyColor = '#dbe2ea';
+Chart.defaults.plugins.tooltip.titleColor = '#f6f7f9';
+Chart.defaults.plugins.tooltip.bodyColor = '#f6f7f9';
 Chart.defaults.plugins.tooltip.padding = 8;
 
-const COLOR_TURNO = '#338ced'; // una sola serie => un solo color (sin leyenda)
-const COLOR_LIMITE = '#f59e0b';
+const COLOR_TURNO = '#4c90f0'; // una sola serie => un solo color (sin leyenda)
+const COLOR_LIMITE = '#fbb360';
 
 type Alcance = 'hoy' | '7d' | 'todo';
 
@@ -61,14 +61,14 @@ export class Dashboard {
   visible = false;
 
   constructor(private bd: BaseDatos, private limiteRechazo: number) {
-    const ejeEntero = { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#1a2028' } };
+    const ejeEntero = { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#383e47' } };
 
     this.graficaTipos = new Chart($<HTMLCanvasElement>('g-tipos'), {
       type: 'bar',
       data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderRadius: 4, borderSkipped: 'start', barPercentage: 0.7 }] },
       options: {
         indexAxis: 'y',
-        scales: { x: ejeEntero, y: { grid: { display: false }, ticks: { color: '#dbe2ea' } } },
+        scales: { x: ejeEntero, y: { grid: { display: false }, ticks: { color: '#f6f7f9' } } },
         plugins: { tooltip: { callbacks: { label: (c) => ` ${c.parsed.x} defectos` } } },
       },
     });
@@ -81,8 +81,8 @@ export class Dashboard {
       },
       options: {
         scales: {
-          y: { beginAtZero: true, suggestedMax: 50, ticks: { callback: (v) => `${v}%` }, grid: { color: '#1a2028' } },
-          x: { grid: { display: false }, ticks: { color: '#dbe2ea' } },
+          y: { beginAtZero: true, suggestedMax: 50, ticks: { callback: (v) => `${v}%` }, grid: { color: '#383e47' } },
+          x: { grid: { display: false }, ticks: { color: '#f6f7f9' } },
         },
         plugins: {
           tooltip: {
@@ -103,8 +103,8 @@ export class Dashboard {
       data: {
         labels: [],
         datasets: [{
-          data: [], borderColor: '#338ced', borderWidth: 2, pointRadius: 0, pointHoverRadius: 5,
-          pointHitRadius: 12, tension: 0.25, fill: true, backgroundColor: 'rgba(51,140,237,0.12)',
+          data: [], borderColor: COLOR_TURNO, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5,
+          pointHitRadius: 12, tension: 0.25, fill: true, backgroundColor: 'rgba(76,144,240,0.15)',
         }],
       },
       options: {
@@ -154,7 +154,7 @@ export class Dashboard {
     )[0];
     $('d-piezas').textContent = r.piezas.toLocaleString('es-MX');
     $('d-rech').textContent = r.rech.toLocaleString('es-MX');
-    $('d-pct').textContent = r.piezas ? `${((100 * r.rech) / r.piezas).toFixed(1)}%` : '—';
+    $('d-pct').textContent = r.piezas ? `${((100 * r.rech) / r.piezas).toFixed(1)} %` : '—';
     $('d-defectos').textContent = r.defectos.toLocaleString('es-MX');
   }
 
@@ -220,7 +220,7 @@ export class Dashboard {
     g.data.labels = etiquetas;
     g.data.datasets[0].data = valores;
     g.update();
-    $('d-sesion').textContent = `Sesión #${sesion.id} · desde ${sesion.inicio.slice(11, 16)}`;
+    $('d-sesion').textContent = `Sesión ${sesion.id}, desde las ${sesion.inicio.slice(11, 16)}`;
   }
 
   private actualizarTabla() {
@@ -256,16 +256,18 @@ export class Dashboard {
           f.numero_pieza,
           f.lote,
           [chip, document.createTextNode(f.nombre)],
-          `${(f.confianza * 100).toFixed(0)}%`,
+          `${(f.confianza * 100).toFixed(0)} %`,
           `${f.ancho}×${f.alto}`,
         ];
         tr.append(celdaMini);
-        for (const contenido of celdas) {
+        celdas.forEach((contenido, i) => {
           const td = document.createElement('td');
+          if (i >= 4) td.className = 'num'; // confianza y tamaño: a la derecha
+          if (i === 0) td.className = 'mono';
           if (typeof contenido === 'string') td.textContent = contenido;
           else td.append(...contenido);
           tr.append(td);
-        }
+        });
         return tr;
       }),
     );
@@ -291,9 +293,9 @@ function lineaLimite(limite: () => number) {
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = COLOR_LIMITE;
-      ctx.font = "600 11px 'IBM Plex Mono', monospace";
+      ctx.font = `600 11px ${FUENTE.ui}`;
       ctx.textAlign = 'right';
-      ctx.fillText(`LÍMITE ${limite()}%`, right - 4, y - 5);
+      ctx.fillText(`Límite ${limite()} %`, right - 4, y - 5);
       ctx.restore();
     },
   };

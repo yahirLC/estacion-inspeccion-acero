@@ -32,6 +32,15 @@ export const INFO_CLASE: Record<ClaseDefecto, { etiqueta: string; abrev: string;
 
 export const infoClase = (indice: number) => INFO_CLASE[CLASES[indice]];
 
+/**
+ * Tipografía para lo que se dibuja en canvas (banda, recuadros, gráficas).
+ * Es la misma pila de fuentes del sistema que usa Blueprint en la interfaz.
+ */
+export const FUENTE = {
+  ui: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif',
+  mono: 'ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas, monospace',
+};
+
 export const CONFIG = {
   /** Tamaño de entrada del modelo (lado del cuadrado, px). */
   tamEntrada: 640,
@@ -75,5 +84,5 @@ export const CONFIG = {
   segundosPorPieza: 4,
 
   /** Identificación de la estación (aparece en encabezado y exportaciones). */
-  estacion: { linea: 'Línea 3 · Acabado', id: 'EI-01' },
+  estacion: { linea: 'línea 3 de acabado', id: 'EI-01' },
 };

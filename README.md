@@ -66,7 +66,8 @@ flowchart LR
 | **SQLite en el navegador** | Base SQL real (no un arreglo en memoria): consultas, transacciones, llaves foráneas, `CHECK`s e índices. Se exporta tal cual como archivo `.sqlite`. |
 | **Esquema estrella** | `piezas` y `defectos` son hechos; `tipos_defecto` es una dimensión (clave del modelo → nombre en español → color). Encaja directo en Power BI. |
 | **Consola SQL de solo lectura con doble barrera** | Validación de la sentencia (una sola, `SELECT`/`WITH`) **y** `PRAGMA query_only = ON` durante la ejecución: incluso un `WITH … DELETE` es rechazado por SQLite. |
-| **Estilo HMI según ISA-101** | Fondo neutro y el color reservado para estados (verde OK, ámbar advertencia, rojo rechazo). La paleta de defectos se validó para daltonismo y no reutiliza los colores de estado. |
+| **Interfaz con Blueprint (tema oscuro)** | Se usa solo el CSS y los íconos de [Blueprint](https://blueprintjs.com/) (el sistema de diseño de Palantir para aplicaciones de datos densos), sin React: el HTML lleva sus clases y el bundle sigue siendo TypeScript plano. |
+| **Criterio de color ISA-101 / ISA-18.2** | Los grises son el fondo y el color se reserva para estados: la pieza buena va en neutro, el rechazo en rojo, la advertencia en naranja. La alarma vive en una franja fija bajo la barra (nunca sobre el video) y se reconoce con un botón. La paleta de defectos se validó para daltonismo y no reutiliza los colores de estado. |
 
 ### Estructura del proyecto
 
@@ -82,7 +83,7 @@ flowchart LR
 │   ├── db/                    SQLite (sql.js), esquema, persistencia en IndexedDB
 │   ├── dashboard/             Gráficas con Chart.js
 │   ├── render/                Anotaciones sobre el video (cajas, línea, ROI)
-│   ├── ui/                    Panel lateral, consola SQL
+│   ├── ui/                    Panel lateral, consola SQL, íconos de Blueprint
 │   └── grabacion/             "Grabar demo" (MediaRecorder → .webm)
 ├── public/
 │   ├── modelo/                modelo.onnx + metadata.json (los genera el notebook)
@@ -239,7 +240,8 @@ tipos_defecto (clave, nombre, color)
   El dataset original no declara licencia; se usa con fines académicos y de demostración.
 - Modelo: [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics) · Inferencia:
   [onnxruntime-web](https://onnxruntime.ai/) · Base de datos: [sql.js](https://sql.js.org/) ·
-  Gráficas: [Chart.js](https://www.chartjs.org/) · Tipografía: IBM Plex.
+  Gráficas: [Chart.js](https://www.chartjs.org/) · Interfaz: [Blueprint](https://github.com/palantir/blueprint)
+  (CSS e íconos, Apache-2.0).
 
 ## Licencia
 

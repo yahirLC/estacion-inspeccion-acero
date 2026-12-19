@@ -77,7 +77,7 @@ export class GestorProduccion {
       };
       bus.emitir('pieza', pieza);
       if (pieza.estado === 'rechazada') {
-        log('alarma', `${pieza.numero} RECHAZADA · ${pieza.defectos.length} defecto(s)`);
+        log('alarma', `${pieza.numero} rechazada, ${pieza.defectos.length} defecto(s)`);
       } else {
         log('ok', `${pieza.numero} aceptada`);
       }

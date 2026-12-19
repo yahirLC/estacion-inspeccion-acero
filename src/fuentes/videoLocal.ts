@@ -8,7 +8,7 @@ export class VideoLocal extends FuenteMedia {
 
   constructor(archivo: File) {
     super();
-    this.nombre = `Video · ${archivo.name}`;
+    this.nombre = `Video: ${archivo.name}`;
     this.url = URL.createObjectURL(archivo);
     this.video.loop = true;
   }

@@ -3,7 +3,7 @@
  * de defectos (con color por tipo, etiqueta en español y confianza) y un
  * destello cuando un defecto se registra al cruzar la línea.
  */
-import { infoClase } from '../config';
+import { FUENTE, infoClase } from '../config';
 import type { Caja, Deteccion } from '../tipos';
 import { predecir, type Track } from '../seguimiento/tracker';
 
@@ -41,33 +41,33 @@ export function dibujarAnotaciones(ctx: CanvasRenderingContext2D, e: EscenaAnota
   // ROI: región que se manda al modelo.
   if (e.mostrarRoi && (e.roi.ancho < e.ancho || e.roi.alto < e.alto)) {
     ctx.setLineDash([8 * k, 6 * k]);
-    ctx.strokeStyle = 'rgba(148,163,184,0.55)';
+    ctx.strokeStyle = 'rgba(171,179,191,0.55)';
     ctx.lineWidth = 1.5 * k;
     ctx.strokeRect(e.roi.x, e.roi.y, e.roi.ancho, e.roi.alto);
     ctx.setLineDash([]);
-    ctx.font = `500 ${11 * k}px "IBM Plex Mono", monospace`;
-    ctx.fillStyle = 'rgba(148,163,184,0.85)';
-    ctx.fillText('ROI MODELO', e.roi.x + 6 * k, e.roi.y + 14 * k);
+    ctx.font = `500 ${11 * k}px ${FUENTE.ui}`;
+    ctx.fillStyle = 'rgba(171,179,191,0.9)';
+    ctx.fillText('ROI del modelo', e.roi.x + 6 * k, e.roi.y + 14 * k);
   }
 
   // Línea de inspección (se ilumina cuando registra un defecto).
   const recientes = e.destellos.filter((d) => e.ahora - d.t < DURACION_DESTELLO);
   const intensidad = recientes.length ? 1 - (e.ahora - recientes[recientes.length - 1].t) / DURACION_DESTELLO : 0;
-  ctx.strokeStyle = intensidad > 0 ? `rgba(248,113,113,${0.6 + 0.4 * intensidad})` : 'rgba(250,204,21,0.9)';
+  ctx.strokeStyle = intensidad > 0 ? `rgba(250,153,156,${0.6 + 0.4 * intensidad})` : 'rgba(251,208,101,0.95)';
   ctx.lineWidth = (2 + 4 * intensidad) * k;
-  ctx.shadowColor = intensidad > 0 ? '#ef4444' : '#facc15';
+  ctx.shadowColor = intensidad > 0 ? '#cd4246' : '#d1980b';
   ctx.shadowBlur = (6 + 18 * intensidad) * k;
   ctx.beginPath();
   ctx.moveTo(e.lineaX, 0);
   ctx.lineTo(e.lineaX, e.alto);
   ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.font = `600 ${11 * k}px "IBM Plex Mono", monospace`;
-  const rotulo = 'LÍNEA DE INSPECCIÓN';
+  ctx.font = `600 ${11 * k}px ${FUENTE.ui}`;
+  const rotulo = 'Línea de inspección';
   const wr = ctx.measureText(rotulo).width + 10 * k;
-  ctx.fillStyle = 'rgba(10,13,17,0.85)';
+  ctx.fillStyle = 'rgba(28,33,39,0.88)';
   ctx.fillRect(e.lineaX - wr / 2, e.alto - 22 * k, wr, 18 * k);
-  ctx.fillStyle = '#facc15';
+  ctx.fillStyle = '#fbd065';
   ctx.textAlign = 'center';
   ctx.fillText(rotulo, e.lineaX, e.alto - 9 * k);
   ctx.textAlign = 'left';
@@ -78,16 +78,16 @@ export function dibujarAnotaciones(ctx: CanvasRenderingContext2D, e: EscenaAnota
     ctx.lineWidth = 1.25 * k;
     ctx.strokeStyle = 'rgba(255,255,255,0.85)';
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.font = `600 ${10 * k}px "IBM Plex Mono", monospace`;
+    ctx.font = `600 ${10 * k}px ${FUENTE.mono}`;
     for (const v of e.verdad) {
       ctx.strokeRect(v.x, v.y, v.ancho, v.alto);
-      ctx.fillText(`GT ${infoClase(v.clase).abrev}`, v.x + 2 * k, v.y + v.alto - 3 * k);
+      ctx.fillText(`Real ${infoClase(v.clase).abrev}`, v.x + 2 * k, v.y + v.alto - 3 * k);
     }
     ctx.setLineDash([]);
   }
 
   // Recuadros de defectos.
-  ctx.font = `600 ${12 * k}px "IBM Plex Sans", sans-serif`;
+  ctx.font = `600 ${12 * k}px ${FUENTE.ui}`;
   for (const tr of e.tracks) {
     // Si el track no se vio hace rato, no lo dibujamos (evita "fantasmas").
     if (e.ahora - tr.tUltimo > 400) continue;
@@ -103,7 +103,7 @@ export function dibujarAnotaciones(ctx: CanvasRenderingContext2D, e: EscenaAnota
     const yEtiqueta = c.y - h < 0 ? c.y + c.alto : c.y - h;
     ctx.fillStyle = info.color;
     ctx.fillRect(c.x - 1 * k, yEtiqueta, w, h);
-    ctx.fillStyle = '#0a0d11';
+    ctx.fillStyle = '#111418';
     ctx.fillText(texto, c.x + 3 * k, yEtiqueta + 12 * k);
   }
 

@@ -21,7 +21,7 @@ export class ConsolaSql {
     const cont = $('sql-ejemplos');
     CONSULTAS_EJEMPLO.forEach((c, i) => {
       const b = document.createElement('button');
-      b.className = 'btn btn-chico';
+      b.className = 'bp6-button bp6-small bp6-outlined';
       b.textContent = c.nombre;
       b.addEventListener('click', () => {
         this.editor.value = c.sql;
@@ -69,7 +69,7 @@ export class ConsolaSql {
       this.ultimo = r;
       this.pintarTabla(r);
       const recorte = r.filas.length > MAX_FILAS_VISIBLES ? ` (se muestran ${MAX_FILAS_VISIBLES})` : '';
-      estado.textContent = `${r.filas.length} fila(s)${recorte} · ${r.ms.toFixed(1)} ms`;
+      estado.textContent = `${r.filas.length} fila(s)${recorte} en ${r.ms.toFixed(1)} ms`;
       estado.dataset.nivel = 'ok';
       $<HTMLButtonElement>('btn-sql-csv').disabled = false;
     } catch (err) {

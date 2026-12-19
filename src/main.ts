@@ -10,13 +10,7 @@
  * propio ritmo. Si el detector va lento, los cuadros intermedios se SALTAN
  * (no se encolan), así la latencia nunca crece sin límite.
  */
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import '@fontsource/ibm-plex-mono/600.css';
-import '@fontsource/ibm-plex-mono/700.css';
+import '@blueprintjs/core/lib/css/blueprint.css';
 import './estilos/app.css';
 
 import { CONFIG, infoClase } from './config';
@@ -37,6 +31,7 @@ import { dibujarAnotaciones, type Destello } from './render/anotaciones';
 import { Grabador } from './grabacion/grabador';
 import { PanelLateral } from './ui/panelLateral';
 import { $ } from './ui/dom';
+import { cambiarIcono, pintarIconos } from './ui/iconos';
 import { BaseDatos, fechaSql } from './db/baseDatos';
 import { Dashboard } from './dashboard/dashboard';
 import { ConsolaSql } from './ui/consolaSql';
@@ -96,9 +91,9 @@ bus.on('alerta', ({ codigo, mensaje, activa }) => {
 });
 
 function actualizarEstadoSistema() {
-  if (panel.hayAlarma()) panel.estadoSistema('alarma', 'ALERTA DE PROCESO');
-  else if (pausado) panel.estadoSistema('adv', 'EN PAUSA');
-  else panel.estadoSistema('ok', 'EN LÍNEA');
+  if (panel.hayAlarma()) panel.estadoSistema('alarma', 'Alerta de proceso');
+  else if (pausado) panel.estadoSistema('adv', 'En pausa');
+  else panel.estadoSistema('ok', 'En línea');
 }
 
 // ---------- Cambio de fuente ----------
@@ -136,7 +131,7 @@ async function usarFuente(tipo: TipoFuente, archivo?: File) {
   $('progreso-pieza').hidden = tipo === 'simulador';
   $('ctl-trasera').hidden = tipo !== 'camara';
   $('ctl-verdad').hidden = tipo !== 'simulador';
-  $('fuente-nombre').textContent = fuente.nombre.toUpperCase();
+  $('fuente-nombre').textContent = fuente.nombre;
   log('info', `Fuente activa: ${fuente.nombre}`);
 }
 
@@ -223,7 +218,7 @@ setInterval(() => {
   $('m-lat').textContent = met.latencia.toFixed(0);
   if (detector instanceof DetectorOnnx) {
     const t = detector.ultimosTiempos;
-    $('m-lat-caja').title = `Preproceso ${t.pre.toFixed(1)} ms · modelo ${t.modelo.toFixed(1)} ms · NMS ${t.post.toFixed(1)} ms (+ transferencia al worker)`;
+    $('m-lat-caja').title = `Preproceso ${t.pre.toFixed(1)} ms, modelo ${t.modelo.toFixed(1)} ms, NMS ${t.post.toFixed(1)} ms (+ transferencia al worker)`;
   } else $('m-lat-caja').title = 'Latencia simulada del detector demo';
   $('m-saltos').textContent = total ? ((100 * met.saltados) / total).toFixed(0) : '0';
   met.cuadros = met.inferencias = met.saltados = 0;
@@ -262,6 +257,17 @@ $<HTMLInputElement>('chk-trasera').addEventListener('change', () => {
   if (fuenteSeleccionada === 'camara') void usarFuente('camara');
 });
 
+// Íconos del HTML y avance de los deslizadores (el riel se pinta hasta el valor).
+pintarIconos();
+function pintarAvance(r: HTMLInputElement) {
+  const t = (Number(r.value) - Number(r.min)) / (Number(r.max) - Number(r.min));
+  r.style.setProperty('--avance', `${(t * 100).toFixed(1)}%`);
+}
+for (const r of document.querySelectorAll<HTMLInputElement>('input.deslizador')) {
+  pintarAvance(r);
+  r.addEventListener('input', () => pintarAvance(r));
+}
+
 const rngVel = $<HTMLInputElement>('rng-velocidad');
 rngVel.addEventListener('input', () => {
   $('val-velocidad').textContent = rngVel.value;
@@ -290,7 +296,8 @@ const btnPausa = $<HTMLButtonElement>('btn-pausa');
 btnPausa.addEventListener('click', () => {
   pausado = !pausado;
   fuente?.pausar(pausado);
-  btnPausa.textContent = pausado ? 'Reanudar' : 'Pausa';
+  btnPausa.lastElementChild!.textContent = pausado ? 'Reanudar' : 'Pausar';
+  cambiarIcono(btnPausa, pausado ? 'play' : 'pause');
   btnPausa.setAttribute('aria-pressed', String(pausado));
   log('info', pausado ? 'Inspección en pausa' : 'Inspección reanudada');
   actualizarEstadoSistema();
@@ -303,11 +310,13 @@ btnGrabar.addEventListener('click', async () => {
     await grabador.detener();
     btnGrabar.classList.remove('grabando');
     btnGrabar.lastElementChild!.textContent = 'Grabar demo';
+    cambiarIcono(btnGrabar, 'record');
     log('info', 'Grabación guardada (.webm)');
   } else {
     grabador.iniciar(vista);
     btnGrabar.classList.add('grabando');
     btnGrabar.lastElementChild!.textContent = 'Detener y guardar';
+    cambiarIcono(btnGrabar, 'stop');
     log('info', 'Grabando demo…');
   }
 });
@@ -324,17 +333,17 @@ function usarDetector(modo: 'demo' | 'modelo') {
   tracker.reiniciar();
   selDetector.value = detector === detectorOnnx ? 'modelo' : 'demo';
   if (detector instanceof DetectorOnnx) {
-    panel.detector('modelo', `ONNX · ${detector.backend}`);
+    panel.detector('modelo', `Modelo ONNX, ${detector.backend}`);
     log('ok', `Detector: modelo ONNX (${detector.nombre}) en ${detector.backend}`);
   } else {
-    panel.detector('demo', 'DEMO · simulado');
+    panel.detector('demo', 'Detector demo');
     log('info', 'Detector: DEMO (detecciones simuladas)');
   }
 }
 
 /** Carga un modelo en el worker; si falla, la estación sigue en modo demo. */
 async function cargarModelo(buffer: ArrayBuffer, nombre: string, clases?: string[]) {
-  panel.detector('demo', 'CARGANDO MODELO…');
+  panel.detector('demo', 'Cargando modelo…');
   log('info', `Cargando modelo ${nombre} (${(buffer.byteLength / 1e6).toFixed(1)} MB)…`);
   try {
     const nuevo = await DetectorOnnx.crear(buffer, nombre, clases);
@@ -347,13 +356,13 @@ async function cargarModelo(buffer: ArrayBuffer, nombre: string, clases?: string
     opcion.textContent = 'Modelo ONNX';
     opcion.title = nombre;
     const i = nuevo.info;
-    log('ok', `Modelo listo en ${(i.msCarga / 1000).toFixed(1)} s · ${nuevo.backend} · entrada ${i.tamEntrada}px · ${i.numClases} clases`);
+    log('ok', `Modelo listo en ${(i.msCarga / 1000).toFixed(1)} s: ${nuevo.backend}, entrada de ${i.tamEntrada} px, ${i.numClases} clases`);
     if (i.aviso) log('advertencia', i.aviso);
     if (nuevo.advertenciaClases) log('advertencia', nuevo.advertenciaClases);
     usarDetector('modelo');
   } catch (err) {
     log('alarma', `No se pudo cargar el modelo: ${(err as Error).message}`);
-    panel.detector(detector === detectorOnnx ? 'modelo' : 'demo', detector === detectorOnnx ? `ONNX · ${detector.backend}` : 'DEMO · simulado');
+    panel.detector(detector === detectorOnnx ? 'modelo' : 'demo', detector === detectorOnnx ? `Modelo ONNX, ${detector.backend}` : 'Detector demo');
   }
 }
 
@@ -368,7 +377,7 @@ async function cargarModeloIncluido() {
       const meta = await (await fetch('./modelo/metadata.json')).json();
       clases = meta.clases;
       const m = meta.metricas_test;
-      if (m) log('info', `Modelo incluido · mAP50 test ${m.mAP50} · recall ${m.recall} (${meta.fecha ?? ''})`);
+      if (m) log('info', `Modelo incluido: mAP50 en test ${m.mAP50}, recall ${m.recall} (${meta.fecha ?? ''})`);
     } catch {
       /* metadata opcional */
     }
@@ -440,9 +449,8 @@ async function arrancar() {
   });
   panel.kpis(estadisticas);
   if (previas) log('info', `Base restaurada: ${previas} pieza(s) del turno en curso`);
-  panel.detector('demo', 'DEMO · simulado');
-  await document.fonts.load('600 13px "IBM Plex Mono"').catch(() => undefined);
-  log('info', `Estación ${CONFIG.estacion.id} iniciada · detector en modo DEMO (detecciones simuladas)`);
+  panel.detector('demo', 'Detector demo');
+  log('info', `Estación ${CONFIG.estacion.id} iniciada. Detector en modo demo (detecciones simuladas)`);
   await usarFuente('simulador');
   actualizarEstadoSistema();
   requestAnimationFrame(bucle);

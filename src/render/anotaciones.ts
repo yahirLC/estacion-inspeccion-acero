@@ -47,7 +47,7 @@ export function dibujarAnotaciones(ctx: CanvasRenderingContext2D, e: EscenaAnota
     ctx.setLineDash([]);
     ctx.font = `500 ${11 * k}px ${FUENTE.ui}`;
     ctx.fillStyle = 'rgba(171,179,191,0.9)';
-    ctx.fillText('ROI del modelo', e.roi.x + 6 * k, e.roi.y + 14 * k);
+    ctx.fillText('ROI del modelo', e.roi.x + 6 * k, e.roi.y + e.roi.alto + 14 * k);
   }
 
   // Línea de inspección (se ilumina cuando registra un defecto).

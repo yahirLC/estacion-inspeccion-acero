@@ -58,8 +58,11 @@ export class Simulador implements Fuente {
   private texturaBanda!: HTMLCanvasElement;
 
   constructor() {
-    const lado = 400; // ROI cuadrada centrada en la línea, del alto de la banda
-    this.roi = { x: this.lineaX - lado / 2, y: this.yPieza + S.ladoPieza / 2 - lado / 2, ancho: lado, alto: lado };
+    // ROI centrada en la línea y del alto exacto de la pieza: la banda cepillada que queda arriba y
+    // abajo tiene rayas horizontales que el modelo confunde con "rayones" (falsos positivos medidos:
+    // 32 de 50 cuadros con una ROI cuadrada de 400 px, 5 de 50 con esta).
+    const ancho = 400;
+    this.roi = { x: this.lineaX - ancho / 2, y: this.yPieza, ancho, alto: S.ladoPieza };
   }
 
   async iniciar() {

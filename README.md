@@ -96,20 +96,23 @@ flowchart LR
 
 ## Métricas del modelo
 
-YOLO11n (2.6 M parámetros), entrada 640×640, 80 épocas, evaluado sobre el **split de test** (15 %,
-imágenes que el modelo nunca vio durante el entrenamiento).
+YOLO11n (2.6 M parámetros), entrada 640×640, evaluado sobre el **split de test** (15 %, 270 imágenes
+que el modelo nunca vio durante el entrenamiento).
 
-<!-- Copiar los valores de public/modelo/metadata.json → metricas_test tras correr el notebook. -->
+> **Métricas provisionales.** Son del modelo de verificación que viene en `public/modelo/`: se entrenó
+> con el mismo notebook, pero solo **25 épocas en CPU**. Con las 80 épocas en GPU de Colab se esperan
+> valores más altos. Para actualizarlas, reemplaza `public/modelo/` con el que genera el notebook y
+> copia aquí `metricas_test` de su `metadata.json`.
 
 | Clase | Precisión | Recall | mAP50 | mAP50-95 |
 |---|---:|---:|---:|---:|
-| Agrietamiento (crazing) | — | — | — | — |
-| Inclusión (inclusion) | — | — | — | — |
-| Manchas (patches) | — | — | — | — |
-| Picaduras (pitted_surface) | — | — | — | — |
-| Cascarilla laminada (rolled-in_scale) | — | — | — | — |
-| Rayones (scratches) | — | — | — | — |
-| **Todas** | **—** | **—** | **—** | **—** |
+| Agrietamiento (crazing) | 0.597 | 0.373 | 0.469 | 0.188 |
+| Inclusión (inclusion) | 0.662 | 0.793 | 0.831 | 0.457 |
+| Manchas (patches) | 0.753 | 0.935 | 0.892 | 0.583 |
+| Picaduras (pitted_surface) | 0.858 | 0.716 | 0.824 | 0.515 |
+| Cascarilla laminada (rolled-in_scale) | 0.522 | 0.600 | 0.525 | 0.253 |
+| Rayones (scratches) | 0.706 | 0.953 | 0.922 | 0.586 |
+| **Todas** | **0.683** | **0.728** | **0.744** | **0.430** |
 
 La matriz de confusión y las curvas de entrenamiento se generan en el notebook. Como referencia, en
 NEU-DET los detectores pequeños suelen tener más dificultad con *crazing* y *rolled-in_scale* (texturas

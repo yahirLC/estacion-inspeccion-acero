@@ -378,6 +378,7 @@ async function cargarModeloIncluido() {
       clases = meta.clases;
       const m = meta.metricas_test;
       if (m) log('info', `Modelo incluido: mAP50 en test ${m.mAP50}, recall ${m.recall} (${meta.fecha ?? ''})`);
+      if (meta.provisional) log('advertencia', meta.nota ?? 'Modelo provisional');
     } catch {
       /* metadata opcional */
     }

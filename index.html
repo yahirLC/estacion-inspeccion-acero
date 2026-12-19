@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0e12" />
+    <title>Estación de Inspección de Acero · EI-01</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b0e12'/%3E%3Crect x='6' y='9' width='20' height='14' fill='none' stroke='%23facc15' stroke-width='2.5'/%3E%3Cpath d='M16 4v24' stroke='%23facc15' stroke-width='2'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <!-- ===== Barra superior: identificación, estado del sistema, turno y reloj ===== -->
+    <header class="barra">
+      <div class="barra-id">
+        <span class="marca" aria-hidden="true"></span>
+        <div>
+          <h1>Estación de Inspección de Acero</h1>
+          <p class="sub" id="id-estacion">—</p>
+        </div>
+      </div>
+      <div class="barra-estado">
+        <div class="indicador" id="ind-sistema"><span class="led"></span><span class="ind-texto">INICIANDO</span></div>
+        <div class="indicador" id="ind-detector" title="Motor de detección"><span class="etq">Detector</span><span class="ind-texto">DEMO</span></div>
+        <div class="indicador"><span class="etq">Turno</span><span class="ind-texto" id="turno-actual">—</span></div>
+        <div class="reloj" id="reloj">--:--:--</div>
+      </div>
+    </header>
+
+    <nav class="pestanas" role="tablist" aria-label="Vistas">
+      <button role="tab" class="pestana" data-vista="operacion" aria-selected="true">Operación</button>
+      <button role="tab" class="pestana" data-vista="dashboard" aria-selected="false">Dashboard</button>
+      <button role="tab" class="pestana" data-vista="base" aria-selected="false">Base de datos</button>
+    </nav>
+
+    <main class="operacion vista" id="vista-operacion">
+      <!-- ===== Vista de la cámara / banda ===== -->
+      <section class="panel panel-vista">
+        <div class="panel-cab">
+          <div class="grupo">
+            <label class="etq" for="sel-fuente">Fuente</label>
+            <select id="sel-fuente">
+              <option value="simulador">Simulador de banda</option>
+              <option value="video">Video local (.mp4/.webm)</option>
+              <option value="camara">Cámara</option>
+            </select>
+            <label class="casilla" id="ctl-trasera" hidden><input type="checkbox" id="chk-trasera" checked /> Trasera</label>
+            <input type="file" id="archivo-video" accept="video/mp4,video/webm" hidden />
+          </div>
+          <div class="metricas" aria-live="off">
+            <span><b id="m-fps">0</b> FPS vista</span>
+            <span><b id="m-ifps">0</b> FPS inferencia</span>
+            <span id="m-lat-caja"><b id="m-lat">0</b> ms latencia</span>
+            <span><b id="m-saltos">0</b>% cuadros saltados</span>
+          </div>
+        </div>
+
+        <div class="lienzo-cont">
+          <canvas id="vista"></canvas>
+          <div class="banner-alerta" id="banner-alerta" hidden role="alert">
+            <span class="banner-icono">!</span>
+            <span id="banner-texto"></span>
+            <button id="btn-reconocer" class="btn btn-chico">Reconocer</button>
+          </div>
+          <div class="fuente-nombre" id="fuente-nombre"></div>
+          <div class="progreso-pieza" id="progreso-pieza" hidden>
+            <span id="pieza-activa">—</span><div class="barra-prog"><div id="barra-prog"></div></div>
+          </div>
+        </div>
+
+        <div class="controles">
+          <div class="control" id="ctl-velocidad">
+            <label for="rng-velocidad">Velocidad de banda <b id="val-velocidad">160</b> px/s</label>
+            <input type="range" id="rng-velocidad" min="40" max="420" step="10" value="160" />
+          </div>
+          <div class="control">
+            <label for="sel-detector">Detector</label>
+            <div class="fila">
+              <select id="sel-detector">
+                <option value="demo">Demo (simulado)</option>
+                <option value="modelo" disabled>Modelo ONNX (sin cargar)</option>
+              </select>
+              <button class="btn btn-chico" id="btn-cargar-modelo" title="Cargar un modelo YOLO exportado a ONNX desde tu equipo">Cargar .onnx…</button>
+              <input type="file" id="archivo-modelo" accept=".onnx" hidden />
+            </div>
+          </div>
+          <div class="control">
+            <label for="rng-umbral">Umbral de confianza <b id="val-umbral">0.40</b></label>
+            <input type="range" id="rng-umbral" min="0.05" max="0.95" step="0.05" value="0.40" />
+          </div>
+          <div class="control" id="ctl-pieza" hidden>
+            <label for="rng-pieza">Duración por pieza <b id="val-pieza">4</b> s</label>
+            <div class="fila">
+              <input type="range" id="rng-pieza" min="1" max="15" step="1" value="4" />
+              <button class="btn btn-chico" id="btn-cerrar-pieza" title="Equivale a la señal del sensor de presencia">Cerrar pieza</button>
+            </div>
+          </div>
+          <div class="acciones">
+            <label class="casilla"><input type="checkbox" id="chk-roi" checked /> ROI</label>
+            <label class="casilla" id="ctl-verdad" title="Dibuja las cajas anotadas del dataset (solo simulador) para comparar con el modelo"><input type="checkbox" id="chk-verdad" /> Anotación real</label>
+            <button class="btn" id="btn-pausa">Pausa</button>
+            <button class="btn btn-grabar" id="btn-grabar"><span class="punto"></span><span>Grabar demo</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Columna derecha: KPIs, última pieza y registro de eventos ===== -->
+      <aside class="lateral">
+        <section class="panel">
+          <div class="panel-cab"><h2>Indicadores del turno</h2><span class="etq" id="kpi-turno">—</span></div>
+          <div class="kpis">
+            <div class="kpi"><span class="kpi-etq">Inspeccionadas</span><span class="kpi-val" id="kpi-insp">0</span></div>
+            <div class="kpi"><span class="kpi-etq">Rechazadas</span><span class="kpi-val" id="kpi-rech">0</span></div>
+            <div class="kpi" id="kpi-pct-caja"><span class="kpi-etq">% rechazo</span><span class="kpi-val" id="kpi-pct">0.0%</span></div>
+            <div class="kpi"><span class="kpi-etq">Defecto más frecuente</span><span class="kpi-val kpi-texto" id="kpi-top">—</span></div>
+          </div>
+          <div class="ventana">
+            <div class="ventana-etq"><span>Últimas 20 piezas</span><span id="ventana-pct">—</span></div>
+            <div class="ventana-celdas" id="ventana-celdas"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-cab"><h2>Última pieza</h2></div>
+          <div class="ultima" id="ultima">
+            <div class="ultima-estado" id="ultima-estado">—</div>
+            <div class="ultima-datos">
+              <span id="ultima-num">Esperando primera pieza…</span>
+              <span class="etq" id="ultima-det"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel panel-log">
+          <div class="panel-cab"><h2>Registro de eventos</h2><button class="btn btn-chico" id="btn-limpiar-log">Limpiar</button></div>
+          <ol class="log" id="log"></ol>
+        </section>
+      </aside>
+    </main>
+
+    <!-- ===== Dashboard de calidad ===== -->
+    <main class="vista vista-dashboard" id="vista-dashboard" hidden>
+      <section class="panel">
+        <div class="panel-cab">
+          <h2>Dashboard de calidad</h2>
+          <div class="grupo">
+            <label class="etq" for="sel-alcance">Alcance</label>
+            <select id="sel-alcance">
+              <option value="hoy">Hoy</option>
+              <option value="7d">Últimos 7 días</option>
+              <option value="todo">Histórico</option>
+            </select>
+          </div>
+        </div>
+        <div class="resumen">
+          <div><span class="kpi-etq">Piezas</span><span class="kpi-val" id="d-piezas">0</span></div>
+          <div><span class="kpi-etq">Rechazadas</span><span class="kpi-val" id="d-rech">0</span></div>
+          <div><span class="kpi-etq">% rechazo</span><span class="kpi-val" id="d-pct">—</span></div>
+          <div><span class="kpi-etq">Defectos</span><span class="kpi-val" id="d-defectos">0</span></div>
+        </div>
+      </section>
+      <div class="graficas">
+        <section class="panel">
+          <div class="panel-cab"><h2>Defectos por tipo</h2></div>
+          <div class="grafica"><canvas id="g-tipos" role="img" aria-label="Barras: defectos por tipo"></canvas></div>
+        </section>
+        <section class="panel">
+          <div class="panel-cab"><h2>% de rechazo por turno</h2></div>
+          <div class="grafica"><canvas id="g-turnos" role="img" aria-label="Barras: porcentaje de rechazo por turno"></canvas></div>
+        </section>
+        <section class="panel panel-ancho">
+          <div class="panel-cab"><h2>Defectos por minuto · sesión actual</h2><span class="etq" id="d-sesion"></span></div>
+          <div class="grafica grafica-baja"><canvas id="g-minuto" role="img" aria-label="Línea: defectos por minuto en la sesión actual"></canvas></div>
+        </section>
+        <section class="panel panel-ancho">
+          <div class="panel-cab"><h2>Últimas 20 detecciones</h2></div>
+          <div class="tabla-cont">
+            <table class="tabla">
+              <thead><tr><th>Recorte</th><th>Hora</th><th>Pieza</th><th>Lote</th><th>Defecto</th><th>Confianza</th><th>Tamaño (px)</th></tr></thead>
+              <tbody id="t-detecciones"></tbody>
+            </table>
+            <p class="vacio" id="t-vacia">Aún no hay detecciones registradas.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ===== Base de datos: consola SQL y exportaciones ===== -->
+    <main class="vista vista-base" id="vista-base" hidden>
+      <section class="panel">
+        <div class="panel-cab"><h2>Consola SQL</h2><span class="etq">Solo lectura · SELECT / WITH · Ctrl+Enter para ejecutar</span></div>
+        <div class="sql">
+          <div class="sql-ejemplos"><span class="etq">Consultas de ejemplo:</span><span id="sql-ejemplos" class="grupo"></span></div>
+          <textarea id="sql-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Consulta SQL"></textarea>
+          <div class="sql-barra">
+            <button class="btn btn-primario" id="btn-sql-ejecutar">Ejecutar</button>
+            <button class="btn" id="btn-sql-csv" disabled>Exportar resultado (CSV)</button>
+            <span class="sql-estado" id="sql-estado"></span>
+          </div>
+        </div>
+        <div class="tabla-cont tabla-sql"><table class="tabla" id="sql-resultado"></table></div>
+      </section>
+      <aside class="lateral">
+        <section class="panel">
+          <div class="panel-cab"><h2>Base local (SQLite)</h2></div>
+          <dl class="datos-bd">
+            <div><dt>Piezas</dt><dd id="bd-piezas">0</dd></div>
+            <div><dt>Defectos</dt><dd id="bd-defectos">0</dd></div>
+            <div><dt>Sesiones</dt><dd id="bd-sesiones">0</dd></div>
+            <div><dt>Tamaño</dt><dd id="bd-tamano">—</dd></div>
+          </dl>
+          <p class="guardado" id="bd-guardado">—</p>
+        </section>
+        <section class="panel">
+          <div class="panel-cab"><h2>Exportar</h2></div>
+          <div class="exportar">
+            <button class="btn" id="btn-exp-sqlite">Base completa (.sqlite)</button>
+            <span class="etq">CSV por tabla (Power BI / Excel):</span>
+            <div class="exportar-csv">
+              <button class="btn btn-chico" id="btn-csv-piezas">piezas</button>
+              <button class="btn btn-chico" id="btn-csv-defectos">defectos</button>
+              <button class="btn btn-chico" id="btn-csv-sesiones">sesiones</button>
+              <button class="btn btn-chico" id="btn-csv-tipos_defecto">tipos_defecto</button>
+            </div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-cab"><h2>Esquema</h2></div>
+          <pre class="esquema"><b>piezas</b>
+  id, numero_pieza, lote, turno,
+  fecha_hora, fuente, estado
+<b>defectos</b>
+  id, pieza_id → piezas.id,
+  tipo → tipos_defecto.clave,
+  confianza, x, y, ancho, alto, fecha_hora
+<b>sesiones</b>
+  id, inicio, fin, fuente, umbral_confianza
+<b>tipos_defecto</b>  (dimensión)
+  clave, nombre, color</pre>
+          <div class="exportar"><button class="btn btn-peligro" id="btn-vaciar">Vaciar base de datos…</button></div>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "name": "estacion-inspeccion-acero",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Estación de inspección visual de defectos en superficies de acero, 100% en el navegador.",
+  "type": "module",
+  "scripts": {
+    "preparar-ort": "node scripts/preparar-ort.mjs",
+    "predev": "node scripts/preparar-ort.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/preparar-ort.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "chart.js": "^4.6.3",
+    "onnxruntime-web": "^1.31.1",
+    "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "@types/sql.js": "^1.16.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "AGPL-3.0-only"
+}

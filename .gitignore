@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+# Artefactos pesados de entrenamiento
+training/runs/
+training/datasets/
+# Copiados de node_modules al preparar (ver scripts/preparar-ort.mjs)
+public/ort/
